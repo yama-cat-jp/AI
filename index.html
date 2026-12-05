@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>yama_cat_jp AI Assistant</title>
+    <title>yama_cat_jp_AI アシスタント</title><link rel="icon" href="ファビコン.png" type="image/png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -217,7 +217,7 @@
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        同階層の <code class="text-brand-600 dark:text-brand-400 font-mono">./sitsumon.jsone</code> を自動的に読み込みます。
+                        同階層の <code class="text-brand-600 dark:text-brand-400 font-mono">./sitsumon.jsone</code> を自動的に読み込みます。（画像表示機能も搭載！）
                     </p>
                 </div>
 
@@ -288,8 +288,20 @@
         const FALLBACK_SITSUMON_DATA = [
             {
                 question: "こんにちは",
-                keywords: ["こんにちは", "はじめまして", "挨拶", "おはよう", "こんばんは"],
-                answer: "こんにちは！yama_cat_jp 公式AIアシスタントですにゃ🐾 何かお手伝いできることはありますか？"
+                keywords: ["こんにちは", "はじめまして", "挨拶", "おはよう", "こんばんは", "ハロー"],
+                answer: "こんにちは！yama_cat_jp 公式AIアシスタントですにゃ🐾 何かお手伝いできることはありますか？\n「猫の画像」「犬の画像」と話しかけると画像を出すこともできます！"
+            },
+            {
+                question: "猫の画像を生成して",
+                keywords: ["猫", "ねこ", "ネコ", "cat", "にゃんこ"],
+                answer: "はいにゃ！とっておきの猫の画像を用意しました🐾",
+                image: "./gazou/猫.png"
+            },
+            {
+                question: "犬の画像を生成して",
+                keywords: ["犬", "いぬ", "イヌ", "dog", "わんこ"],
+                answer: "ワン！かわいい犬の画像を生成しました🐶",
+                image: "./gazou/犬.png"
             },
             {
                 question: "yama_cat_jpとは何ですか？",
@@ -298,13 +310,13 @@
             },
             {
                 question: "このAIの使い方を教えてください",
-                keywords: ["使い方", "ヘルプ", "設定", "API", "切り替え"],
-                answer: "右上の「AI設定」ボタンから、いつでも『当社AI (sitsumon.jsone)』『Google Gemini API』『OpenAI GPT API』を切り替えることができます。"
+                keywords: ["使い方", "ヘルプ", "設定", "API", "切り替え", "画像"],
+                answer: "右上の「AI設定」ボタンから、いつでも『当社AI (sitsumon.jsone)』『Google Gemini API』『OpenAI GPT API』を切り替えられます。\n当社AIモードでは「猫の画像」「犬の画像」などでローカル画像を表示できます！"
             },
             {
-                question: "sitsumon.jsoneの形式は？",
-                keywords: ["sitsumon.jsone", "json", "形式", "フォーマット", "書き方"],
-                answer: "sitsumon.jsone は JSON形式で、[{\"question\": \"質問\", \"keywords\": [\"キーワード\"], \"answer\": \"回答\"}] の配列、または {\"質問\": \"回答\"} のオブジェクト形式に対応しています！"
+                question: "おみくじを引く",
+                keywords: ["おみくじ", "運勢", "占い"],
+                answer: "🐾 yama_cat_jp 猫神おみくじ 🐾\n結果：【超大吉】\n今日は最高の一日になる予感！好きなものを食べてゆっくり過ごそうにゃ✨"
             }
         ];
 
@@ -392,8 +404,9 @@
                 return raw.map(item => ({
                     question: item.question || item.q || item.title || "",
                     answer: item.answer || item.a || item.response || item.text || "",
-                    keywords: Array.isArray(item.keywords) ? item.keywords : []
-                })).filter(item => item.answer);
+                    keywords: Array.isArray(item.keywords) ? item.keywords : [],
+                    image: item.image || item.img || item.imageUrl || null
+                })).filter(item => item.answer || item.image);
             }
             // パターン2: { items: [...] } または { questions: [...] }
             if (raw && typeof raw === 'object') {
@@ -405,7 +418,8 @@
                 return Object.entries(raw).map(([q, a]) => ({
                     question: q,
                     answer: typeof a === 'string' ? a : (a.answer || JSON.stringify(a)),
-                    keywords: Array.isArray(a?.keywords) ? a.keywords : []
+                    keywords: Array.isArray(a?.keywords) ? a.keywords : [],
+                    image: a?.image || null
                 }));
             }
             return FALLBACK_SITSUMON_DATA;
@@ -554,9 +568,9 @@
         }
 
         /**
-         * チャット画面にメッセージ吹き出しを追加
+         * チャット画面にメッセージ吹き出しを追加（テキスト＋オプション画像対応）
          */
-        function appendMessage(role, text) {
+        function appendMessage(role, text, imageUrl = null) {
             const isUser = role === 'user';
             const wrapper = document.createElement('div');
             wrapper.className = `flex items-start gap-3 ${isUser ? 'flex-row-reverse' : ''}`;
@@ -575,7 +589,36 @@
                 ? 'bg-brand-600 text-white rounded-tr-sm'
                 : 'bg-white dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700/70 rounded-tl-sm'
             }`;
-            bubble.textContent = text;
+
+            if (text) {
+                const textEl = document.createElement('div');
+                textEl.textContent = text;
+                bubble.appendChild(textEl);
+            }
+
+            // 画像が指定されている場合は画像カードを追加（読み込み失敗時のフォールバック付き）
+            if (imageUrl) {
+                const imgContainer = document.createElement('div');
+                imgContainer.className = 'mt-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900';
+
+                const imgEl = document.createElement('img');
+                imgEl.src = imageUrl;
+                imgEl.alt = '生成された画像';
+                imgEl.className = 'w-full max-w-xs h-auto object-cover block';
+                imgEl.onerror = function() {
+                    this.onerror = null;
+                    const label = encodeURIComponent(imageUrl);
+                    this.src = `https://placehold.co/400x300/7c3aed/ffffff?text=${label}`;
+                };
+
+                const caption = document.createElement('div');
+                caption.className = 'px-3 py-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between';
+                caption.innerHTML = `<span><i class="fa-regular fa-image mr-1"></i>${imageUrl}</span>`;
+
+                imgContainer.appendChild(imgEl);
+                imgContainer.appendChild(caption);
+                bubble.appendChild(imgContainer);
+            }
 
             wrapper.appendChild(avatar);
             wrapper.appendChild(bubble);
@@ -616,11 +659,11 @@
 
         /**
          * 1. 当社AI (sitsumon.jsone) 検索エンジン
-         * スコアリング（完全一致・部分一致・キーワード一致）で最も適切な回答を抽出
+         * スコアリング（完全一致・部分一致・キーワード一致）で最も適切な回答と画像を抽出
          */
         async function queryCompanyAI(userQuery) {
             // 少しだけ自然な思考ディレイを入れる
-            await new Promise(resolve => setTimeout(resolve, 350));
+            await new Promise(resolve => setTimeout(resolve, 450));
 
             const normalizedQuery = userQuery.toLowerCase().trim();
             let bestMatch = null;
@@ -663,13 +706,33 @@
             }
 
             if (bestMatch && highestScore > 0) {
-                return bestMatch.answer;
+                return {
+                    text: bestMatch.answer,
+                    image: bestMatch.image || null
+                };
             } else {
+                // 登録データになくても「〜の画像」と入力された場合の簡易対応
+                if (normalizedQuery.includes('猫') || normalizedQuery.includes('ねこ')) {
+                    return {
+                        text: "猫の画像ですね！どうぞにゃ🐾",
+                        image: "./gazou/猫.png"
+                    };
+                }
+                if (normalizedQuery.includes('犬') || normalizedQuery.includes('いぬ')) {
+                    return {
+                        text: "犬の画像ですね！どうぞワン🐶",
+                        image: "./gazou/犬.png"
+                    };
+                }
+
                 const suggestions = AppState.companyData
-                    .slice(0, 3)
+                    .slice(0, 4)
                     .map(d => `・「${d.question}」`)
                     .join('\n');
-                return `申し訳ありません、sitsumon.jsone のデータ内に該当する回答が見つかりませんでした💦\n\n以下のような質問にはお答えできます：\n${suggestions}\n\nより自由な会話をご希望の場合は、右上の「AI設定」から Gemini API または GPT API をお試しください！`;
+                return {
+                    text: `申し訳ありません、sitsumon.jsone のデータ内に該当する回答が見つかりませんでした💦\n\n以下のような質問や画像生成に対応しています：\n${suggestions}\n\nより自由な会話をご希望の場合は、右上の「AI設定」から Gemini API または GPT API をお試しください！`,
+                    image: null
+                };
             }
         }
 
@@ -802,8 +865,12 @@
 
             try {
                 let replyText = "";
+                let replyImage = null;
+
                 if (AppState.provider === 'company') {
-                    replyText = await queryCompanyAI(text);
+                    const result = await queryCompanyAI(text);
+                    replyText = result.text;
+                    replyImage = result.image;
                 } else if (AppState.provider === 'gemini') {
                     replyText = await queryGeminiAPI(text);
                 } else if (AppState.provider === 'gpt') {
@@ -811,7 +878,7 @@
                 }
 
                 removeTypingIndicator();
-                appendMessage('model', replyText);
+                appendMessage('model', replyText, replyImage);
                 AppState.chatHistory.push({ role: 'model', text: replyText });
             } catch (error) {
                 removeTypingIndicator();
