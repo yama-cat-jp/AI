@@ -22,8 +22,8 @@
 "answer": "yama_cat_jp.github.io は、便利なWebツールや楽しいコンテンツを公開しているサイトです！"
 },
 {
-"question": "おみくじを引く",
-"keywords": ["おみくじ", "運勢", "占い"],
-"answer": "🐾 yama_cat_jp おみくじ 🐾\n【超大吉】\n今日はとってもラッキーな一日！好きなことをして楽しもうにゃ✨"
+  "question": "おみくじを引く",
+  "keywords": ["おみくじ", "運勢", "占い"],
+  "answer": "\n<iframe id=\"omikuji-frame\" src=\"https://scratch.mit.edu/projects/1276683891/embed\" allowtransparency=\"true\" width=\"100%\" height=\"402\" frameborder=\"0\" scrolling=\"no\" allowfullscreen style=\"border-radius: 8px;\"></iframe>"
 }
 ]
